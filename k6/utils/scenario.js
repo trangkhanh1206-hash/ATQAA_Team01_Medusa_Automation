@@ -4,8 +4,7 @@
 import http from 'k6/http';
 import { check, sleep } from 'k6';
 import { SharedArray } from 'k6/data';
-import papaparse from '../utils/papaparse.js';
-import { htmlReport } from '../utils/k6-reporter.js';
+import papaparse from './papaparse.js';
 
 // ============================================================================
 // 2. LOAD TEST DATA INTO SHARED MEMORY (INIT STAGE)
@@ -20,42 +19,49 @@ const csvData = new SharedArray('customers_1k', function () {
 
 // Define the base URL for the Medusa.js Staging Storefront API
 const BASE_URL = `${__ENV.MEDUSA_BACKEND_URL}/store` || 'https://atqaa-medusa-store.onrender.com/store';
+const PUBLISHABLE_KEY = __ENV.MEDUSA_PUBLISHABLE_KEY || '';
 
-// ============================================================================
-// 3. CONFIGURE TEST OPTIONS & SLA QUALITY GATES
-// ============================================================================
-export const options = {
-  vus: 2,              // Simulate 2 concurrent Virtual Users (VUs)
-  duration: '15s',     // Run the smoke test for a total duration of 15 seconds
-  thresholds: {
-    // Quality Gate: Ensure 0% HTTP request failures during the smoke test
-    http_req_failed: ['rate==0'],
-  },
+if (!PUBLISHABLE_KEY) {
+  console.warn('[WARNING] MEDUSA_PUBLISHABLE_KEY is missing! Requests may fail with HTTP 400.');
+}
+
+// 2. Tạo object headers động: chỉ gắn key nếu biến môi trường có giá trị
+const requestHeaders = {
+  'Content-Type': 'application/json',
+};
+
+if (PUBLISHABLE_KEY) {
+  requestHeaders['x-publishable-api-key'] = PUBLISHABLE_KEY;
+}
+
+const params = {
+  headers: requestHeaders,
 };
 
 // ============================================================================
 // 4. MAIN VIRTUAL USER SCENARIO (VU EXECUTION STAGE)
 // ============================================================================
-export default function () {
-  // Pick a random customer record from the loaded CSV dataset
+// Output the userFlow function so that the four test files can call it
+export function userFlow() {
   const customer = csvData[Math.floor(Math.random() * csvData.length)];
 
   // Step 1: Browse the product catalog
-  const resProducts = http.get(`${BASE_URL}/products`);
+  const resProducts = http.get(`${BASE_URL}/products`, params);
   check(resProducts, {
     'GET /products status is 200': (r) => r.status === 200,
   });
 
-  // Step 2: Fetch product variants to retrieve a valid variant_id
-  const resVariants = http.get(`${BASE_URL}/product-variants`);
-  check(resVariants, {
-    'GET /product-variants status is 200': (r) => r.status === 200,
-  });
+  if (resProducts.status >= 400) {
+    console.log(`Error GET /products - Status: ${resProducts.status} - Body: ${resProducts.body}`);
+  } 
 
-  // Extract the first available variant ID safely
+  // Step 2: Extract a valid variant_id safely
   let variantId = null;
-  if (resVariants.status === 200 && resVariants.json().variants?.length > 0) {
-    variantId = resVariants.json().variants[0].id;
+  if (resProducts.status === 200) {
+    const products = resProducts.json().products;
+    if (products && products.length > 0 && products[0].variants?.length > 0) {
+      variantId = products[0].variants[0].id;
+    }
   }
 
   // Step 3: Create a new shopping cart with the synthetic customer's details
@@ -71,7 +77,6 @@ export default function () {
   });
 
   // Set HTTP headers to indicate JSON payload
-  const params = { headers: { 'Content-Type': 'application/json' } };
   const resCart = http.post(`${BASE_URL}/carts`, cartPayload, params);
 
   // Verify that cart creation succeeded (HTTP 200 OK or 201 Created)
@@ -80,7 +85,7 @@ export default function () {
   });
 
   if (resCart.status >= 400) {
-    console.log(`Lỗi POST /carts - Status: ${resCart.status} - Body: ${resCart.body}`);
+    console.log(`Error POST /carts - Status: ${resCart.status} - Body: ${resCart.body}`);
   } 
 
   // Step 4: Add a product item to the newly created cart
@@ -97,16 +102,10 @@ export default function () {
     });
   }
 
+  if (resItem.status >= 400) {
+    console.log(`Error POST /cart item - Status: ${resItem.status} - Body: ${resItem.body}`);
+  } 
+
   // Simulate user think time (pause 1 second before starting the next loop)
   sleep(1);
-}
-
-// ============================================================================
-// 5. GENERATE HTML SUMMARY REPORT (TEARDOWN STAGE)
-// ============================================================================
-export function handleSummary(data) {
-  return {
-    // Export the visual test execution report to the reports/ directory
-    'k6/reports/1_smoke_report.html': htmlReport(data),
-  };
 }
