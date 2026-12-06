@@ -14,7 +14,7 @@ export default defineConfig({
   /* Fail the build on CI if you accidentally left test.only in the source code. */
   forbidOnly: !!process.env.CI,
   /* Retry on CI and staging to absorb Render latency */
-  retries: 1,
+  retries: 0,
   /* Reporter configuration */
   reporter: [
     ['html', { outputFolder: 'playwright-report', open: 'never' }],
