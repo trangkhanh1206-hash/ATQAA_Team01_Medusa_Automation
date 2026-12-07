@@ -1,11 +1,5 @@
-first_name,last_name,email,address_1,postal_code,country_code,item_qty,promo_code
-An,Nguyen,an.nguyen@testmail.com,123 Nguyen Hue St,70000,vn,1,DISCOUNT10
-Binh,Tran,binh.tran@testmail.com,456 Le Loi Blvd,70000,vn,2,SUMMER2026
-Chi,Le,chi.le@testmail.com,789 Dien Bien Phu,70000,vn,5,WELCOME5
-Dung,Pham,dung.pham@testmail.com,12 Vo Van Kiet,70000,vn,1,PROMO50
-Giang,Hoang,giang.hoang@testmail.com,88 Hai Ba Trung,70000,vn,3,FREESHIP
-Hanh,Do,hanh.do@testmail.com,99 Tran Hung Dao,70000,vn,2,VIPCUSTOMER
-Khoa,Vu,khoa.vu@testmail.com,34 Pasteur St,70000,vn,4,FALL2026
-Linh,Bui,linh.bui@testmail.com,120 Nam Ky Khoi Nghia,70000,vn,1,
-Minh,Dang,minh.dang@testmail.com,A very very long address string for boundary testing up to maximum characters 999999999999999999999999999999,70000,vn,1,SPECIAL@#$
-Phuong,Ngo,phuong.ngo@testmail.com,55 Nguyen Thi Minh Khai,70000,vn,10,EMPTYPROMO
+first_name,last_name,email,address_1,city,postal_code,country_code,quantity,promo_code
+An,Nguyen,an.nguyen@testmail.com,123 Nguyen Hue St,Ho Chi Minh,70000,vn,1,DISCOUNT10
+Binh,Tran,binh.tran@testmail.com,456 Le Loi Blvd,Ho Chi Minh,70000,vn,2,SUMMER2026
+Linh,Bui,linh.bui@testmail.com,120 Nam Ky Khoi Nghia,Ho Chi Minh,70000,vn,1,
+Minh,Dang,minh.dang@testmail.com,A very very long address string for boundary testing up to maximum characters 999999999999999999999999999999,Ho Chi Minh,70000,vn,1,SPECIAL@#$
