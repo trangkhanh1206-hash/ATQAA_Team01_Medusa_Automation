@@ -1,10 +1,15 @@
 // ============================================================================
 // 1. IMPORT MODULES & EXTERNAL LIBRARIES
 // ============================================================================
+// Download two external support libraries directly from the internet: PapaParse (converts CSV text to objects) 
+// and k6-reporter (draws HTML report interfaces)
 import http from 'k6/http';
-import { check, sleep } from 'k6';
-import { SharedArray } from 'k6/data';
 import papaparse from './papaparse.js';
+// The `check` function is used to verify the returned result (similar to `assert` in unit tests), 
+// while `sleep` allows the virtual user to rest between operations.
+import { check, sleep } from 'k6';      
+// Create shared memory areas among virtual users to save RAM
+import { SharedArray } from 'k6/data'; 
 
 // ============================================================================
 // 2. LOAD TEST DATA INTO SHARED MEMORY (INIT STAGE)
