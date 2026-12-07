@@ -24,7 +24,7 @@ jobs:
           node-version: 20
 
       - name: Install Newman CLI & HTMLExtra Reporter
-        run: npm install -g newman newman-reporter-htmlextra
+        run: npm install -g --ignore-scripts newman newman-reporter-htmlextra
 
       - name: Warm-up Render Staging Server (Mitigate Cold-Start)
         run: |
@@ -35,7 +35,7 @@ jobs:
         run: |
           mkdir -p reports
           newman run postman/collections/Team01_Lab02_Postman_Collection.json \
-            -e postman/environments/Team01_Postman_Environment.json \
+            -e postman/environments/Team01_Lab02_Postman_Environment.json \
             -d postman/data/test_data_checkout.csv \
             --env-var "baseUrl=${{ secrets.MEDUSA_BACKEND_URL }}/store" \
             --env-var "adminBaseUrl=${{ secrets.MEDUSA_BACKEND_URL }}" \
@@ -78,7 +78,7 @@ jobs:
 
       - name: Install Project Dependencies & Chromium Binaries
         run: |
-          npm ci
+          npm ci --ignore-scripts
           npx playwright install --with-deps chromium
 
       - name: Run Storefront E2E Checkout & Admin Order Reconciliation
@@ -108,18 +108,24 @@ jobs:
       - name: Checkout Repository Code
         uses: actions/checkout@v4
 
+      - name: Install Official Grafana k6 CLI
+        run: |
+          sudo gpg -k
+          sudo gpg --no-default-keyring --keyring /usr/share/keyrings/k6-archive-keyring.gpg --keyserver hkp://https://ubuntu.com --recv-keys C5AD17C747E3415A3642D57D77C6C491D6AC1D69
+          echo "deb [signed-by=/usr/share/keyrings/k6-archive-keyring.gpg] https://k6.io stable main" | sudo tee /etc/apt/sources.list.d/k6.list
+          sudo apt-get update
+          sudo apt-get install -y k6
+
       - name: Ensure Reports Directory Exists
         run: mkdir -p k6/reports reports
 
       - name: Run k6 Load Benchmark & Enforce SLA Thresholds
-        uses: grafana/k6-action@v0.3.1
-        with:
-          filename: k6/tests/2_k6_load_test.js
-          flags: --stage 15s:5,30s:10,15s:0
         env:
           MEDUSA_BACKEND_URL: ${{ secrets.MEDUSA_BACKEND_URL }}
           MEDUSA_PUBLISHABLE_KEY: ${{ secrets.MEDUSA_PUBLISHABLE_KEY }}
           MEDUSA_STOREFRONT_URL: ${{ secrets.MEDUSA_STOREFRONT_URL }}
+        run: |
+          k6 run --stage 15s:5,30s:10,15s:0 k6/tests/2_k6_load_test.js
 
       - name: Upload k6 Performance Telemetry & HTML Report
         if: always()
