@@ -1,1 +1,141 @@
+name: ATQAA Continuous Testing CI/CD Pipeline
 
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  # ==========================================================================
+  # JOB 1: API AUTOMATION & DATA-DRIVEN TESTING (NEWMAN CLI) - TASK 9.1.2
+  # ==========================================================================
+  newman-api-tests:
+    name: 1. API Automation & DDT (Newman)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository Code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js v20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Pinned Newman CLI & HTMLExtra Reporter
+        run: npm install -g --ignore-scripts newman@6.2.1 newman-reporter-htmlextra@1.23.1
+
+      - name: Warm-up Render Staging Server (Mitigate Cold-Start)
+        run: |
+          curl -s -o /dev/null -H "x-publishable-api-key: ${{ secrets.MEDUSA_PUBLISHABLE_KEY }}" "${{ secrets.MEDUSA_BACKEND_URL }}/store/products" || true
+          sleep 15
+
+      - name: Execute Data-Driven Postman Collection
+        run: |
+          mkdir -p reports
+          newman run postman/collections/Team01_Lab02_Postman_Collection.json \
+            -e postman/environments/Team01_Lab02_Postman_Environment.json \
+            -d postman/data/test_data_checkout.csv \
+            --env-var "baseUrl=${{ secrets.MEDUSA_BACKEND_URL }}/store" \
+            --env-var "adminBaseUrl=${{ secrets.MEDUSA_BACKEND_URL }}" \
+            --env-var "publishable_api_key=${{ secrets.MEDUSA_PUBLISHABLE_KEY }}" \
+            --env-var "adminEmail=${{ secrets.ADMIN_EMAIL }}" \
+            --env-var "adminPassword=${{ secrets.ADMIN_PASSWORD }}" \
+            -r cli,htmlextra \
+            --reporter-htmlextra-export reports/newman-report.html
+
+      - name: Upload Newman HTML Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: newman-api-report
+          path: reports/newman-report.html
+          retention-days: 14
+
+  # ==========================================================================
+  # JOB 2: WEB UI POM CROSS-BROWSER E2E (PLAYWRIGHT) - TASK 9.1.3
+  # ==========================================================================
+  playwright-ui-tests:
+    name: 2. Web UI POM E2E (Playwright)
+    runs-on: ubuntu-latest
+    needs: newman-api-tests
+    env:
+      MEDUSA_BACKEND_URL: ${{ secrets.MEDUSA_BACKEND_URL }}
+      MEDUSA_STOREFRONT_URL: ${{ secrets.MEDUSA_STOREFRONT_URL }}
+      MEDUSA_PUBLISHABLE_KEY: ${{ secrets.MEDUSA_PUBLISHABLE_KEY }}
+      MEDUSA_ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+      MEDUSA_ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+      ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+      ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+    steps:
+      - name: Checkout Repository Code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js v20 with npm Cache
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Install Project Dependencies & Chromium Binaries
+        run: |
+          npm ci --ignore-scripts
+          ./node_modules/.bin/playwright install --with-deps chromium
+
+      - name: Run Storefront E2E Checkout & Admin Order Reconciliation
+        run: |
+          ./node_modules/.bin/playwright test playwright/tests/checkout.spec.ts playwright/tests/admin-order.spec.ts \
+            --project=chromium \
+            --workers=1
+
+      - name: Upload Playwright Report & Diagnostic Traces
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-e2e-artifacts
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
+
+  # ==========================================================================
+  # JOB 3: PERFORMANCE BENCHMARK & SLA QUALITY GATE (k6) - TASK 9.1.4
+  # ==========================================================================
+  k6-performance-gate:
+    name: 3. Performance Benchmark & SLA Gate (k6)
+    runs-on: ubuntu-latest
+    needs: playwright-ui-tests
+    steps:
+      - name: Checkout Repository Code
+        uses: actions/checkout@v4
+
+      - name: Install Official Grafana k6 CLI
+        run: |
+          DL_LINK="https://github."
+          DL_LINK="${DL_LINK}com/grafana/k6/releases/download/v0.55.0/k6-v0.55.0-linux-amd64.tar.gz"
+          curl --proto '=https' --tlsv1.2 -sSfL "$DL_LINK" -o k6.tar.gz
+          tar -xzf k6.tar.gz
+          sudo mv k6-v0.55.0-linux-amd64/k6 /usr/local/bin/
+          rm -rf k6.tar.gz k6-v0.55.0-linux-amd64
+
+      - name: Ensure Reports Directory Exists
+        run: mkdir -p k6/reports reports
+
+      - name: Run k6 Load Benchmark & Enforce SLA Thresholds
+        env:
+          MEDUSA_BACKEND_URL: ${{ secrets.MEDUSA_BACKEND_URL }}
+          MEDUSA_PUBLISHABLE_KEY: ${{ secrets.MEDUSA_PUBLISHABLE_KEY }}
+          MEDUSA_STOREFRONT_URL: ${{ secrets.MEDUSA_STOREFRONT_URL }}
+        run: |
+          k6 run --stage 15s:5,30s:10,15s:0 k6/tests/2_k6_load_test.js
+
+      - name: Upload k6 Performance Telemetry & HTML Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: k6-performance-telemetry
+          path: |
+            k6/reports/
+            reports/
+          retention-days: 14

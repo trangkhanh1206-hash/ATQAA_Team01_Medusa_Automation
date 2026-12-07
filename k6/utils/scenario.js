@@ -105,11 +105,11 @@ export function userFlow() {
     check(resItem, {
       'POST /line-items status is 200/201': (r) => r.status === 200 || r.status === 201,
     });
-  }
 
-  if (resItem.status >= 400) {
-    console.log(`Error POST /cart item - Status: ${resItem.status} - Body: ${resItem.body}`);
-  } 
+    if (resItem.status >= 400) {
+      console.log(`Error POST /cart item - Status: ${resItem.status} - Body: ${resItem.body}`);
+    } 
+  }
 
   // Simulate user think time (pause 1 second before starting the next loop)
   sleep(1);
