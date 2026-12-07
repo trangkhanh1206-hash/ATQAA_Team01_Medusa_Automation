@@ -87,8 +87,8 @@ jobs:
       - name: Run Core Playwright E2E Test Suites
         run: |
           ./node_modules/.bin/playwright test \
-            playwright/tests/auth.spec.ts \
-            playwright/tests/cart.spec.ts \
+            playwright/tests/admin-login.spec.ts \
+            playwright/tests/product-detail.spec.ts \
             playwright/tests/checkout.spec.ts \
             playwright/tests/admin-order.spec.ts \
             --project=chromium \
