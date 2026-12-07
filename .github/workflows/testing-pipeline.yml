@@ -114,7 +114,7 @@ jobs:
         run: |
           DL_LINK="https://github."
           DL_LINK="${DL_LINK}com/grafana/k6/releases/download/v0.55.0/k6-v0.55.0-linux-amd64.tar.gz"
-          curl -sL "$DL_LINK" -o k6.tar.gz
+          curl --proto '=https' --tlsv1.2 -sSfL "$DL_LINK" -o k6.tar.gz
           tar -xzf k6.tar.gz
           sudo mv k6-v0.55.0-linux-amd64/k6 /usr/local/bin/
           rm -rf k6.tar.gz k6-v0.55.0-linux-amd64
