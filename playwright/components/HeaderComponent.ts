@@ -44,7 +44,7 @@ export class HeaderComponent {
    */
   async waitForCartCount(expectedCount: number, timeout = 15000): Promise<void> {
     await this.navCartLink
-      .filter({ hasText: new RegExp(`\\(${expectedCount}\\)`) })
+      .filter({ hasText: new RegExp(String.raw`\(${expectedCount}\)`) })
       .waitFor({ state: 'visible', timeout });
   }
 
