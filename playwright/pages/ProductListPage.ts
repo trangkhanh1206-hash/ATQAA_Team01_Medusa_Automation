@@ -141,30 +141,22 @@ export class ProductPage extends BasePage {
    * @returns {Promise<void>}
    */
   private async selectSpecificOptions(options: Record<string, string>): Promise<void> {
-    const groupCount = await this.optionGroups.count();
+    await Object.entries(options).reduce(async (previousAction, [groupName, optionValue]) => {
+      await previousAction;
 
-    for (const [groupName, optionValue] of Object.entries(options)) {
-      let targetGroup: Locator | null = null;
+      // Locate the option group matching groupName (e.g., "Select Size" contains "Size")
+      const matchedGroup = this.optionGroups
+        .filter({ hasText: new RegExp(groupName, 'i') })
+        .first();
 
-      // Find the correct option group that contains a title matching the groupName (e.g., "Select Size" contains "Size")
-      for (let i = 0; i < groupCount; i++) {
-        const group = this.optionGroups.nth(i);
-        const groupText = await group.innerText();
-        if (groupText.toLowerCase().includes(groupName.toLowerCase())) {
-          targetGroup = group;
-          break;
-        }
-      }
-
-      // Prioritize searching for the button within the corresponding group; if not found, search across all groups
-      const searchScope = targetGroup ?? this.optionGroups;
+      const searchScope = (await matchedGroup.count()) > 0 ? matchedGroup : this.optionGroups;
       const optionButton = searchScope
         .getByRole('button', { name: new RegExp(`^${optionValue}$`, 'i') })
         .first();
 
       await optionButton.waitFor({ state: 'visible' });
       await optionButton.click();
-    }
+    }, Promise.resolve());
   }
 
 /**

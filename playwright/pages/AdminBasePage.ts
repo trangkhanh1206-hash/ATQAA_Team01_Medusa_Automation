@@ -1,5 +1,5 @@
 import {Page, Locator} from '@playwright/test';
-import { AdminSidebarComponent } from './components/AdminSidebarComponent';
+import { AdminSidebarComponent } from '../components/AdminSidebarComponent';
 
 export class AdminBasePage {
   readonly page: Page;
