@@ -1,5 +1,5 @@
 import { test as base, expect, request } from '@playwright/test';
-import { ProductPage } from '../pages/ProductPage';
+import { ProductPage } from '../pages/ProductListPage';
 
 const BACKEND_URL = (
   process.env.MEDUSA_BACKEND_URL || 'https://atqaa-medusa-store.onrender.com'

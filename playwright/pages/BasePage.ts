@@ -1,6 +1,6 @@
 import { Page, Locator } from '@playwright/test';
-import { HeaderComponent } from './components/HeaderComponent';
-import { SideMenuComponent } from './components/SideMenuComponent';
+import { HeaderComponent } from '../components/HeaderComponent';
+import { SideMenuComponent } from '../components/SideMenuComponent';
 
 export abstract class BasePage {
   readonly page: Page;

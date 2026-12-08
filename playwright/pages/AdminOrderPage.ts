@@ -117,9 +117,10 @@ export class AdminOrderPage extends AdminBasePage{
   // =========================================================================
 
   async searchAndOpenOrder(keyword: string): Promise<void> {
-    if (!this.page.url().endsWith('/app/orders')) {
+    if (!/\/app\/orders\/?(\?.*)?$/.test(this.page.url())) {
       await this.gotoOrdersList();
     }
+    
     await this.searchInput.fill(keyword);
     await this.searchInput.press('Enter');
 

@@ -14,7 +14,7 @@ export class AdminLoginPage extends BasePage {
     const baseUrl = (process.env.MEDUSA_BACKEND_URL || 'https://atqaa-medusa-store.onrender.com').replace(/\/$/, '');
     this.adminUrl = `${baseUrl}/app/`;
 
-    // Khai báo các phần tử giao diện (thêm .first() để chống strict mode violation)
+    // Declare interface elements (add .first() to prevent strict mode violations)
     this.emailInput = page.getByPlaceholder(/email/i).or(page.locator('input[name="email"]')).first();
     this.passwordInput = page.getByPlaceholder(/password/i).or(page.locator('input[name="password"]')).first();
     this.signInButton = page.getByRole('button', { name: /sign in|continue|log in/i }).first();
@@ -23,14 +23,14 @@ export class AdminLoginPage extends BasePage {
   }
 
   /**
-   * Điều hướng tới trang đăng nhập Admin
+   * Navigate to Admin Login Page
    */
   async goto(): Promise<void> {
     await this.page.goto(this.adminUrl, { waitUntil: 'domcontentloaded' });
   }
 
   /**
-   * Thực hiện hành động đăng nhập (lấy mặc định từ biến môi trường nếu không truyền tham số)
+   * Perform the login action (using environment variables as defaults if no parameters are passed)
    */
   async login(
     email: string = process.env.MEDUSA_ADMIN_EMAIL || process.env.ADMIN_EMAIL || '',
@@ -38,7 +38,7 @@ export class AdminLoginPage extends BasePage {
   ): Promise<void> {
     if (!email || !password) {
       throw new Error(
-        'Thiếu thông tin đăng nhập Admin. Hãy cấu hình MEDUSA_ADMIN_EMAIL và MEDUSA_ADMIN_PASSWORD trong .env hoặc Secrets.'
+        'Admin login information is missing. Please configure MEDUSA_ADMIN_EMAIL and MEDUSA_ADMIN_PASSWORD in your .env or Secrets file.'
       );
     }
 
